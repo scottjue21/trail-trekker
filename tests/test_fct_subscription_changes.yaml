@@ -1,0 +1,101 @@
+one_upgrade_event_minimal:
+  model: fct.subscription_changes
+  inputs:
+    # One subscription switching BASIC -> PRO on 2024-02-01
+    staging.subscriptions:
+      rows:
+        - subscription_id: S1
+          customer_id: C1
+          plan_id: P_BASIC
+          billing_cycle: monthly
+          subscription_start_date: "2024-01-01"
+          subscription_end_date:   "2024-02-01"
+          status: cancelled
+          next_billing_date: null
+          payment_method: card
+        - subscription_id: S1
+          customer_id: C1
+          plan_id: P_PRO
+          billing_cycle: monthly
+          subscription_start_date: "2024-02-01"
+          subscription_end_date:   null
+          status: active
+          next_billing_date: "2024-03-01"
+          payment_method: card
+    staging.plans:
+      rows:
+        - plan_id: P_BASIC
+          price: 10
+        - plan_id: P_PRO
+          price: 20
+  outputs:
+    query:
+      sql: |
+        -- Project ONLY the model's columns and cast dates to text for stable comparison
+        SELECT
+          subscription_id,
+          customer_id,
+          old_plan_id,
+          new_plan_id,
+          CAST(change_date AS VARCHAR)       AS change_date,
+          change_type,
+          billing_cycle,
+          CAST(next_billing_date AS VARCHAR) AS next_billing_date,
+          payment_method
+        FROM fct.subscription_changes
+        ORDER BY change_date
+      rows:
+        - subscription_id: S1
+          customer_id: C1
+          old_plan_id: P_BASIC
+          new_plan_id: P_PRO
+          change_date: "2024-02-01"
+          change_type: upgrade
+          billing_cycle: monthly
+          next_billing_date: "2024-03-01"
+          payment_method: card
+
+one_cancel_event_minimal:
+  model: fct.subscription_changes
+  inputs:
+    staging.subscriptions:
+      rows:
+        - subscription_id: S9
+          customer_id: C9
+          plan_id: P_BASIC
+          billing_cycle: monthly
+          subscription_start_date: "2024-01-01"
+          subscription_end_date:   "2024-02-01"
+          status: cancelled
+          next_billing_date: null
+          payment_method: card
+    staging.plans:
+      rows:
+        - plan_id: P_BASIC
+          price: 10
+  outputs:
+    query:
+      sql: |
+        -- Return the SAME columns as the model so the harness is happy
+        SELECT
+          subscription_id,
+          customer_id,
+          old_plan_id,
+          new_plan_id,
+          CAST(change_date AS VARCHAR)       AS change_date,
+          change_type,
+          billing_cycle,
+          CAST(next_billing_date AS VARCHAR) AS next_billing_date,
+          payment_method
+        FROM fct.subscription_changes
+        ORDER BY change_date
+      rows:
+        - subscription_id: S9
+          customer_id: C9
+          old_plan_id: P_BASIC
+          new_plan_id: null
+          change_date: "2024-02-01"
+          change_type: cancel
+          billing_cycle: monthly
+          next_billing_date: null
+          payment_method: card
