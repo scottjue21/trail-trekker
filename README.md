@@ -54,7 +54,7 @@ Trail Trekker’s growth team wants visibility into **how customers change plans
 
   _Guardrails:_ use **absolute paths** (to the venv’s `sqlmesh.exe` and the project directory), pass `-ExecutionPolicy Bypass`, schedule on the **top of the hour**, enable **Run whether user is logged on or not** (and optionally **Wake the computer**), and append logs to `C:\data_pipeline_summer_2025\sqlmesh_run.log`.
 
-- **Materialization:**  Staging models are **VIEWs** (fast, always current); `dim.dim_plans` and `fct.subscription_changes` are **FULL** tables. Incrementalization (`INCREMENTAL_BY_TIME_RANGE` on `change_date`) is a future optimization.
+- **Materialization:**  Staging models are **VIEWS**; `dim.dim_plans` and `fct.subscription_changes` are **TABLES**.
 
 - **Type handling:**  CSV inputs can be messy, so staging uses `TRY_CAST` to coerce numbers/dates without failing runs.
 
@@ -63,7 +63,7 @@ Trail Trekker’s growth team wants visibility into **how customers change plans
 
 ## Solution and Next Steps
 
-**Summary:** I built an end-to-end analytics pipeline that loads Trail Trekker CSVs into DuckDB, standardizes them in staging views, models a dimension and a fact table, and runs on an hourly schedule.
+**Summary:** This project loads Trail Trekker CSVs into DuckDB, standardizes them in staging views, and models a dimension and a fact table. The result is hourly visibility into plan changes and churn using a clear layered design (raw → staging → dim/fact). It is scheduled with SQLMesh + Task Scheduler and can scale with incremental loads and automated checks.
 
 ### Deliverables
 - **Storage:** Local DuckDB database (`trail_trekker.duckdb`)
@@ -85,14 +85,21 @@ Trail Trekker’s growth team wants visibility into **how customers change plans
 
 ### Next steps
 1. **Incrementalize the fact**  
-   Convert `fct.subscription_changes` to `INCREMENTAL_BY_TIME_RANGE` on `change_date` to process only new data each run.
-2. **Tighten tests & audits**  
-   Add uniqueness (one event per subscription per day), foreign-key checks to `dim.dim_plans`, and a simple freshness audit (max `change_date`).
-3. **Add rollups / marts**  
-   Create a daily summary table (e.g., `fct_subscription_changes_by_day`) with counts of upgrades, downgrades, and cancels for BI.
-4. **Operational polish**  
-   Keep hourly logs, enable “Run whether user is logged on or not,” and add a lightweight alert for failed runs or unexpected rowcount drops.
-5. **Portability & CI**  
-   Provide a one-command setup script and add CI to run `sqlmesh test` on pull requests.
+   Convert `fct.subscription_changes` to `INCREMENTAL_BY_TIME_RANGE` on `change_date` so each run processes only new data.
 
-**Wrap-up:** The pipeline addresses the core business question—plan changes and cancellations—on an hourly cadence with clear layers (raw → staging → dim/fact). It’s reliable on Windows and designed to scale with incrementalization and a few targeted extensions.
+2. **Strengthen quality checks**  
+   Add uniqueness (one event per subscription per day), FK checks to `dim.dim_plans`, and a simple freshness audit.
+
+3. **Add summaries for BI**  
+   Build daily rollups (e.g., `fct_subscription_changes_by_day`) with counts of upgrades, downgrades, and cancels.
+
+4. **Operational + Continuous Integration improvements**  
+   Add lightweight failure alerts for scheduled runs so issues are caught immediately.  
+   Run `sqlmesh test` on every pull request so changes are validated before being merged.
+
+## Who am I?
+
+Hi, I’m Scott. I’m a data professional with 13+ years of experience turning complex, fragmented data into clear, decision-ready insights. With an MS in Data Science and a background in FP&A, I blend business context with analytics engineering to build scalable workflows, automate reporting, and improve data quality. I’m passionate about continuous learning and regularly build personal projects to deepen my skill set. I’m currently seeking new opportunities to tackle complex challenges and make an impact. I enjoy delivering solutions that are technically sound, strategically aligned, and genuinely useful—especially across analytics & data modeling, automation/ETL, and data quality/testing.
+
+**Let’s connect!** → **LinkedIn:** https://www.linkedin.com/in/scottjue
+
